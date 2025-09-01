@@ -210,15 +210,16 @@ async def start_conversation_with_template(
         except Exception as e:
             logger.error(f"Failed to update dashboard stats after conversation creation: {str(e)}")
         
-        # ===== AUDIT LOGGING =====
-        await audit_service.log_conversation_created(
+        # Log conversation creation
+        await audit_service.conversations.log_conversation_created(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
             conversation_id=str(conversation["_id"]),
             customer_phone=request_data.phone_number,
             customer_name=request_data.customer_name,
+            department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
             template_used=request_data.template_name,
-            message_sent=message_sent,
+            message_sent=True,
             correlation_id=correlation_id
         )
         

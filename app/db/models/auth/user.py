@@ -29,6 +29,8 @@ class User(BaseModel):
     """
     id: Optional[PyObjectId] = Field(default_factory=PyObjectId, alias="_id")
     name: str = Field(..., min_length=1, max_length=100)
+    first_name: str = Field(..., min_length=1, max_length=50, description="User's first name")
+    last_name: str = Field(..., min_length=1, max_length=50, description="User's last name")
     email: EmailStr = Field(..., description="User's email address (unique)")
     phone_number: Optional[str] = Field(None, max_length=20)
     password_hash: str = Field(..., description="Hashed password")
@@ -46,6 +48,7 @@ class User(BaseModel):
     
     # Status and Activity
     status: UserStatus = Field(default=UserStatus.ACTIVE)
+    is_active: bool = Field(default=True, description="User active status")
     is_online: bool = Field(default=False, description="Current online status")
     last_seen: Optional[datetime] = Field(None, description="Last activity timestamp")
     last_login: Optional[datetime] = Field(None, description="Last login timestamp")
@@ -94,6 +97,8 @@ class User(BaseModel):
 class UserCreate(BaseModel):
     """Schema for creating a new user."""
     name: str = Field(..., min_length=1, max_length=100)
+    first_name: str = Field(..., min_length=1, max_length=50)
+    last_name: str = Field(..., min_length=1, max_length=50)
     email: EmailStr
     phone_number: Optional[str] = Field(None, max_length=20)
     password: str = Field(..., min_length=8, description="Plain text password (will be hashed)")
@@ -107,6 +112,8 @@ class UserCreate(BaseModel):
 class UserUpdate(BaseModel):
     """Schema for updating an existing user."""
     name: Optional[str] = Field(None, min_length=1, max_length=100)
+    first_name: Optional[str] = Field(None, min_length=1, max_length=50)
+    last_name: Optional[str] = Field(None, min_length=1, max_length=50)
     phone_number: Optional[str] = Field(None, max_length=20)
     role_ids: Optional[List[str]] = None
     department_id: Optional[str] = None
@@ -115,6 +122,7 @@ class UserUpdate(BaseModel):
     timezone: Optional[str] = None
     language: Optional[str] = None
     status: Optional[UserStatus] = None
+    is_active: Optional[bool] = None
     max_concurrent_chats: Optional[int] = Field(None, ge=1, le=20)
     auto_assignment_enabled: Optional[bool] = None
     notification_preferences: Optional[Dict[str, bool]] = None
@@ -124,6 +132,8 @@ class UserResponse(BaseModel):
     """Schema for user responses (excludes sensitive data)."""
     id: str = Field(alias="_id")
     name: str
+    first_name: str
+    last_name: str
     email: EmailStr
     phone_number: Optional[str]
     role_ids: List[str]
@@ -133,8 +143,10 @@ class UserResponse(BaseModel):
     timezone: str
     language: str
     status: UserStatus
+    is_active: bool
     is_online: bool
     last_seen: Optional[datetime]
+    last_login: Optional[datetime]
     max_concurrent_chats: int
     auto_assignment_enabled: bool
     total_conversations: int

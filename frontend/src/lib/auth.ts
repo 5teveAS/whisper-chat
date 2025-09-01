@@ -20,6 +20,7 @@ export const UserSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   last_login: z.string().optional(),
+  is_super_admin: z.boolean().optional(),
 });
 
 export type User = z.infer<typeof UserSchema>;
@@ -88,5 +89,6 @@ export function getUserDisplayName(user: User): string {
  * Check if user is super admin (has all permissions)
  */
 export function isSuperAdmin(user: User | null): boolean {
-  return hasPermission(user, '*');
+  if (!user || !user.is_active) return false;
+  return user.is_super_admin === true || hasPermission(user, '*');
 }

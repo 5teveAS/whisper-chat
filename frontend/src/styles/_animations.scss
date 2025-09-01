@@ -12,66 +12,46 @@
   }
 }
 
-// WhatsApp-style message push-in animation
-@keyframes messagePushIn {
-  0% {
-    transform: translateY(20px) scale(0.95);
-  }
-  50% {
-    transform: translateY(5px) scale(0.98);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-  }
-}
-
-// Message slide in animation (enhanced version)
-@keyframes messageSlideIn {
-  from {
-    transform: translateY(10px) scale(0.95);
-  }
-  to {
-    transform: translateY(0) scale(1);
-  }
-}
-
-// Inbound message slide-in from left
+// WhatsApp-style message slide-in animations
 @keyframes inboundMessageSlideIn {
   0% {
-    transform: translateX(-20px) scale(0.95);
+    transform: translateX(-20px);
+    opacity: 0;
   }
   100% {
-    transform: translateX(0) scale(1);
+    transform: translateX(0);
+    opacity: 1;
   }
 }
 
-// Outbound message slide-in from right
 @keyframes outboundMessageSlideIn {
   0% {
-    transform: translateX(20px) scale(0.95);
+    transform: translateX(20px);
+    opacity: 0;
   }
   100% {
-    transform: translateX(0) scale(1);
+    transform: translateX(0);
+    opacity: 1;
   }
 }
 
-// Status check mark animation
+// Status check mark animation - smooth transition without layout shift
 @keyframes statusCheckIn {
   0% {
     opacity: 0;
-    transform: scale(0.5) rotate(-10deg);
+    transform: scale(0.5);
   }
   50% {
     opacity: 1;
-    transform: scale(1.1) rotate(5deg);
+    transform: scale(1.1);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
   }
 }
 
-// Double check mark animation
+// Double check mark animation - smooth transition without layout shift
 @keyframes doubleCheckIn {
   0% {
     opacity: 0;
@@ -84,6 +64,18 @@
   100% {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+// Message push-in animation
+@keyframes messagePushIn {
+  0% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
@@ -169,7 +161,7 @@
   }
 }
 
-// Typing indicator animation
+// Typing animation
 @keyframes typing {
   0%, 20% {
     transform: translateY(0);
@@ -182,49 +174,40 @@
   }
 }
 
-// Shake animation for error states
+// Shake animation
 @keyframes shake {
   0%, 100% {
     transform: translateX(0);
   }
   10%, 30%, 50%, 70%, 90% {
-    transform: translateX(-5px);
+    transform: translateX(-2px);
   }
   20%, 40%, 60%, 80% {
-    transform: translateX(5px);
+    transform: translateX(2px);
+  }
+}
+
+// Neon pulse animation
+@keyframes neon-pulse {
+  0%, 100% {
+    box-shadow: 0 0 5px rgb(var(--primary)), 0 0 10px rgb(var(--primary));
+  }
+  50% {
+    box-shadow: 0 0 10px rgb(var(--primary)), 0 0 20px rgb(var(--primary));
+  }
+}
+
+// Skeleton pulse animation
+@keyframes skeleton-pulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
   }
 }
 
 // Utility classes for animations
-.animate-skeleton {
-  @include skeleton-loading;
-}
-
-// WhatsApp-style message animations
-.animate-message-push-in {
-  animation: messagePushIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.animate-inbound-message {
-  animation: inboundMessageSlideIn 0.25s ease-out;
-}
-
-.animate-outbound-message {
-  animation: outboundMessageSlideIn 0.25s ease-out;
-}
-
-.animate-status-check {
-  animation: statusCheckIn 0.2s ease-out;
-}
-
-.animate-double-check {
-  animation: doubleCheckIn 0.3s ease-out;
-}
-
-.animate-message-slide-in {
-  animation: messageSlideIn 0.2s ease-out;
-}
-
 .animate-fade-in {
   animation: fadeIn 0.2s ease-in-out;
 }
@@ -242,11 +225,11 @@
 }
 
 .animate-bounce {
-  animation: bounce 1s ease-in-out;
+  animation: bounce 1s ease-out;
 }
 
 .animate-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: pulse 2s infinite;
 }
 
 .animate-spin {
@@ -258,60 +241,194 @@
 }
 
 .animate-shake {
-  animation: shake 0.5s ease-in-out;
+  animation: shake 0.5s ease-out;
 }
 
-// Animation delays
-.animation-delay-100 {
-  animation-delay: 100ms;
+.animate-neon-pulse {
+  animation: neon-pulse 2s infinite;
 }
 
-.animation-delay-200 {
-  animation-delay: 200ms;
+.animate-skeleton-pulse {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
 
-.animation-delay-300 {
-  animation-delay: 300ms;
+// Message-specific animations
+.animate-inbound-message {
+  animation: inboundMessageSlideIn 0.3s ease-out;
 }
 
-.animation-delay-500 {
-  animation-delay: 500ms;
+.animate-outbound-message {
+  animation: outboundMessageSlideIn 0.3s ease-out;
 }
 
-// Animation durations
-.animation-duration-fast {
-  animation-duration: 150ms;
+.animate-message-push-in {
+  animation: messagePushIn 0.3s ease-out;
 }
 
-.animation-duration-normal {
-  animation-duration: 200ms;
+.animate-status-check-in {
+  animation: statusCheckIn 0.3s ease-out;
 }
 
-.animation-duration-slow {
-  animation-duration: 300ms;
+.animate-status-double-check-in {
+  animation: doubleCheckIn 0.4s ease-out;
 }
 
-// WhatsApp-specific animation utilities
-.message-animation-wrapper {
-  will-change: transform;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-}
-
+// Message bubble specific styles
 .message-bubble-animate {
   transition: all 0.2s ease-out;
   
-  &.optimistic {
-    animation: messagePushIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  }
-  
-  &.new-message {
-    animation: messagePushIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  }
-  
   &.status-updating {
     .status-icon {
-      animation: statusCheckIn 0.2s ease-out;
+      transition: all 0.3s ease-out;
     }
+  }
+}
+
+// Status icon container - fixed width to prevent layout shifts
+.status-icon-container {
+  width: 24px; // 6 * 4px = 24px (w-6)
+  height: 12px; // 3 * 4px = 12px (h-3)
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  
+  // Ensure consistent spacing for all status icons
+  .status-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    
+    // Prevent layout shifts during status changes
+    &.sending {
+      animation: pulse 2s infinite;
+    }
+    
+    &.sent {
+      animation: statusCheckIn 0.3s ease-out;
+    }
+    
+    &.delivered {
+      animation: doubleCheckIn 0.4s ease-out;
+    }
+    
+    &.read {
+      animation: doubleCheckIn 0.4s ease-out;
+    }
+    
+    &.failed {
+      animation: shake 0.5s ease-out;
+    }
+  }
+}
+
+// Timestamp container - fixed layout to prevent shifts
+.timestamp-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px; // space-x-1 equivalent
+  margin-top: 4px; // mt-1 equivalent
+  
+  .timestamp {
+    font-size: 0.75rem; // text-xs
+    font-weight: 500; // font-medium
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  
+  .status-icon-container {
+    flex-shrink: 0;
+  }
+}
+
+// Optimistic message specific styles
+.optimistic-message {
+  opacity: 0.9;
+  
+  .message-bubble {
+    position: relative;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
+  
+  &.optimistic {
+    .message-bubble {
+      opacity: 0.9;
+      
+      &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: inherit;
+        pointer-events: none;
+      }
+    }
+  }
+  
+  &.transitioning {
+    .message-bubble {
+      transition: opacity 0.2s ease-out;
+      
+      &::after {
+        opacity: 0.5;
+        transition: opacity 0.2s ease-out;
+      }
+    }
+  }
+}
+
+// Transitioning message styles
+.transitioning-message {
+  .message-bubble {
+    transition: all 0.2s ease-out;
+  }
+  
+  .status-icon {
+    transition: all 0.2s ease-out;
+  }
+}
+
+// Status icon smooth transitions
+.status-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease-out;
+  
+  &.sending {
+    animation: pulse 2s infinite;
+  }
+  
+  &.sent {
+    animation: statusCheckIn 0.2s ease-out;
+  }
+  
+  &.delivered {
+    animation: doubleCheckIn 0.3s ease-out;
+  }
+  
+  &.read {
+    animation: doubleCheckIn 0.3s ease-out;
+  }
+  
+  &.failed {
+    animation: shake 0.5s ease-out;
   }
 }

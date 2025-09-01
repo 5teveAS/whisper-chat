@@ -99,14 +99,14 @@ async def close_conversation(
         
         # ===== AUDIT LOGGING =====
         correlation_id = get_correlation_id()
-        await audit_service.log_conversation_closed(
+        await audit_service.conversations.log_conversation_closed(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
             conversation_id=conversation_id,
             customer_phone=conversation.get("customer_phone"),
             department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
             reason=close_data.reason,
-            resolution=close_data.resolution_notes,
+            resolution=close_data.resolution,
             correlation_id=correlation_id
         )
         

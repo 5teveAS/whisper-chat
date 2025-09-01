@@ -96,7 +96,11 @@ export function useSendMessage() {
         direction: 'outbound',
         sender_role: 'agent',
         sender_id: user?._id ?? 'me',
-        sender_name: user?.first_name ?? user?.email ?? 'Me',
+        sender_name: user?.first_name && user?.last_name 
+          ? `${user.first_name} ${user.last_name}`
+          : user?.first_name 
+          ? user.first_name
+          : user?.email ?? 'Me',
         text_content: variables.text_content,
         status: 'sending',
         timestamp: now.toISOString(),
@@ -134,23 +138,96 @@ export function useSendMessage() {
       if (!conversationId) return;
 
       const realMessage = response.message;
+      console.log('✅ [OPTIMISTIC] Replacing optimistic message with real message:', context?.optimisticId, '->', realMessage._id);
 
+      // Update only the optimistic message with real data, preserving other messages and position
       queryClient.setQueryData(
         messageQueryKeys.conversationMessages(conversationId, { limit: 50 }),
         (old: any) => {
           if (!old) return old;
+          
           const newPages = old.pages.map((page: any, idx: number) => {
             if (idx !== 0) return page;
+            
             return {
               ...page,
-              messages: page.messages.map((msg: any) =>
-                msg._id === context?.optimisticId ? realMessage : msg
-              ),
+              messages: page.messages.map((msg: any, msgIndex: number) => {
+                // Only update the specific optimistic message
+                if (msg._id === context?.optimisticId) {
+                  console.log('✅ [OPTIMISTIC] Updating optimistic message at position:', msgIndex, 'ID:', msg._id);
+                  
+                  // Update only specific fields from real message, but keep optimistic ID for smooth animation
+                  const updatedMessage = {
+                    ...msg,                    // Keep existing message data and position
+                    _id: msg._id,             // Keep optimistic ID for smooth animation
+                    _realId: realMessage._id, // Store real ID for later
+                    status: realMessage.status, // Update status
+                    whatsapp_message_id: realMessage.whatsapp_message_id, // Update WhatsApp ID
+                    sent_at: realMessage.sent_at, // Update sent timestamp
+                    updated_at: realMessage.updated_at, // Update updated timestamp
+                    // Add any other specific fields that need updating
+                    ...(realMessage.delivered_at && { delivered_at: realMessage.delivered_at }),
+                    ...(realMessage.read_at && { read_at: realMessage.read_at }),
+                    ...(realMessage.whatsapp_data && { whatsapp_data: realMessage.whatsapp_data }),
+                    // Mark for status animation
+                    _statusUpdated: true,
+                  };
+                  
+                  console.log('✅ [OPTIMISTIC] Updated message data at position:', msgIndex, {
+                    optimisticId: context?.optimisticId,
+                    realId: realMessage._id,
+                    status: updatedMessage.status,
+                    sender_role: updatedMessage.sender_role
+                  });
+                  
+                  return updatedMessage;
+                }
+                
+                // Return other messages completely unchanged to preserve their position
+                return msg;
+              }),
             };
           });
+          
           return { ...old, pages: newPages };
         }
       );
+
+      // After animation completes, replace optimistic ID with real ID
+      setTimeout(() => {
+        queryClient.setQueryData(
+          messageQueryKeys.conversationMessages(conversationId, { limit: 50 }),
+          (old: any) => {
+            if (!old) return old;
+            
+            const newPages = old.pages.map((page: any, idx: number) => {
+              if (idx !== 0) return page;
+              
+              return {
+                ...page,
+                messages: page.messages.map((msg: any, msgIndex: number) => {
+                  // Only update messages that were marked as updated and have real ID
+                  if (msg._statusUpdated && msg._realId === realMessage._id) {
+                    console.log('✅ [OPTIMISTIC] Finalizing message with real ID at position:', msgIndex, msg._id, '->', msg._realId);
+                    
+                    // Remove temporary properties and use real ID, but keep position
+                    const { _statusUpdated, _realId, ...cleanMessage } = msg;
+                    return {
+                      ...cleanMessage,
+                      _id: realMessage._id, // Now use the real message ID
+                    };
+                  }
+                  
+                  // Return other messages unchanged to preserve their position
+                  return msg;
+                }),
+              };
+            });
+            
+            return { ...old, pages: newPages };
+          }
+        );
+      }, 500); // Longer delay to allow for smooth animation completion
     },
     onError: (error, variables, context) => {
       const conversationId = variables.conversation_id;

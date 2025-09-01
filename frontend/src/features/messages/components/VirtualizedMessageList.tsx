@@ -371,10 +371,13 @@ export function VirtualizedMessageList({
     // Add new message IDs to animation tracking (they will be removed after animation completes)
     newMessageIds.current = new Set([...Array.from(newMessageIds.current), ...Array.from(detectedNewMessageIds)]);
     
-    // Remove animation tracking after 3 seconds
+    // Remove animation tracking after animation completes (shorter duration)
     setTimeout(() => {
-      newMessageIds.current = new Set();
-    }, 3000);
+      // Only remove the newly detected messages, not all messages
+      detectedNewMessageIds.forEach(id => {
+        newMessageIds.current.delete(id);
+      });
+    }, 1000); // Reduced from 3000ms to 1000ms for faster cleanup
   }, [
     sortedMessages, 
     isInitialized, 
@@ -484,7 +487,8 @@ export function VirtualizedMessageList({
       type: 'message', 
       message, 
       id: message._id || `temp-${index}`,
-      isNewMessage: isNewMessage || isOptimistic
+      // Only mark as new message if it's NOT optimistic
+      isNewMessage: isNewMessage && !isOptimistic
     });
   });
 

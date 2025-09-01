@@ -56,19 +56,15 @@ async def add_history_note(
         customer_phone = conversation.get("customer_phone", "")
         department_id = conversation.get("department_id")
         
-        # Use the generic log_event method to include the note content
-        await audit_service.log_event(
-            action="note_added",
+        # ===== AUDIT LOGGING =====
+        await audit_service.messages.log_note_added(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
-            customer_phone=customer_phone,
             conversation_id=conversation_id,
-            department_id=str(department_id) if department_id else None,
-            payload={
-                "note_id": correlation_id,
-                "note_type": "history_note",
-                "note_content": request.note
-            },
+            customer_phone=conversation.get("customer_phone"),
+            department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
+            note_id=str(note["_id"]),
+            note_type="agent_note",
             correlation_id=correlation_id
         )
         

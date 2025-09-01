@@ -59,6 +59,11 @@ const config: Config = {
         'fade-in': 'fadeIn 0.2s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',
         'typing': 'typing 1.4s infinite',
+        'status-check-in': 'statusCheckIn 0.3s ease-out',
+        'status-double-check-in': 'doubleCheckIn 0.4s ease-out',
+        'message-push-in': 'messagePushIn 0.3s ease-out',
+        'inbound-message': 'inboundMessageSlideIn 0.3s ease-out',
+        'outbound-message': 'outboundMessageSlideIn 0.3s ease-out',
       },
       keyframes: {
         fadeIn: {
@@ -73,6 +78,28 @@ const config: Config = {
           '0%, 20%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-10px)' },
           '80%, 100%': { transform: 'translateY(0)' },
+        },
+        statusCheckIn: {
+          '0%': { opacity: '0', transform: 'scale(0.5)' },
+          '50%': { opacity: '1', transform: 'scale(1.1)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        doubleCheckIn: {
+          '0%': { opacity: '0', transform: 'scale(0.5)' },
+          '50%': { opacity: '0.8', transform: 'scale(1.2)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        messagePushIn: {
+          '0%': { transform: 'translateY(20px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        inboundMessageSlideIn: {
+          '0%': { transform: 'translateX(-20px)', opacity: '0' },
+          '100%': { transform: 'translateX(0)', opacity: '1' },
+        },
+        outboundMessageSlideIn: {
+          '0%': { transform: 'translateX(20px)', opacity: '0' },
+          '100%': { transform: 'translateX(0)', opacity: '1' },
         },
       },
     },

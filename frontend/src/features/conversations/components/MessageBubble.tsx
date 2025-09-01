@@ -4,7 +4,7 @@
  */
 
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Message, SenderType, MessageStatus, MessageType } from '@/features/messages/models/message';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -97,28 +97,47 @@ export interface MessageBubbleProps {
 
 const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
   ({ message, isOwn = false, showAvatar = true, showTimestamp = true, className, isOptimistic = false, isNewMessage = false, onRetry }, ref) => {
-    // Track status changes for animation
+    // Track status changes for animation with debouncing to prevent flickering
     const [previousStatus, setPreviousStatus] = useState(message.status);
     const [shouldAnimateStatus, setShouldAnimateStatus] = useState(false);
+    const [displayStatus, setDisplayStatus] = useState(message.status);
     
-    // Check if status changed and trigger animation
+    // Track if this message has already been animated to prevent re-animation
+    const hasAnimatedRef = useRef(false);
+    const statusUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    
+    // Debounced status update to prevent rapid status changes from causing flickering
     useEffect(() => {
-      if (message.status !== previousStatus) {
-        console.log(`🔄 [MESSAGE_BUBBLE] Status changed for message ${message._id}: ${previousStatus} -> ${message.status}`);
-        console.log(`🔄 [MESSAGE_BUBBLE] Message direction: ${message.direction}, sender_role: ${message.sender_role}`);
-        console.log(`🔄 [MESSAGE_BUBBLE] Should show status: ${message.direction === 'outbound'}`);
+      if (message.status !== displayStatus) {
+        console.log(`🔄 [MESSAGE_BUBBLE] Status update detected for message ${message._id}: ${displayStatus} -> ${message.status}`);
         
-        setShouldAnimateStatus(true);
-        setPreviousStatus(message.status);
+        // Clear any pending status update
+        if (statusUpdateTimeoutRef.current) {
+          clearTimeout(statusUpdateTimeoutRef.current);
+        }
         
-        // Remove animation flag after animation completes
-        const timer = setTimeout(() => {
-          setShouldAnimateStatus(false);
-        }, 500); // Increased animation duration for better visibility
+        // Debounce status updates to prevent flickering (especially for AI messages)
+        statusUpdateTimeoutRef.current = setTimeout(() => {
+          console.log(`✅ [MESSAGE_BUBBLE] Applying status update: ${displayStatus} -> ${message.status}`);
+          setDisplayStatus(message.status);
+          setShouldAnimateStatus(true);
+          setPreviousStatus(displayStatus);
+          
+          // Remove animation flag after animation completes
+          const animationTimer = setTimeout(() => {
+            setShouldAnimateStatus(false);
+          }, 600); // Increased animation duration for better visibility
+          
+          return () => clearTimeout(animationTimer);
+        }, 100); // 100ms debounce to prevent rapid status changes
         
-        return () => clearTimeout(timer);
+        return () => {
+          if (statusUpdateTimeoutRef.current) {
+            clearTimeout(statusUpdateTimeoutRef.current);
+          }
+        };
       }
-    }, [message.status, previousStatus, message._id, message.direction, message.sender_role]);
+    }, [message.status, displayStatus, message._id]);
     
     // Log initial status for debugging
     useEffect(() => {
@@ -164,61 +183,72 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
       const readIconClass = 'text-blue-300';
       const failedIconClass = 'text-red-300';
       
-      console.log(`🔍 [STATUS_ICON] Message ${message._id} status: ${message.status}, direction: ${message.direction}, sender_role: ${message.sender_role}`);
+      // Use a stable key to prevent unnecessary re-renders
+      const statusKey = `status-${message._id}-${displayStatus}`;
+      
+      console.log(`🔍 [STATUS_ICON] Message ${message._id} display status: ${displayStatus}, direction: ${message.direction}, sender_role: ${message.sender_role}`);
       console.log(`🔍 [STATUS_ICON] Message should align right: ${shouldAlignRight}`);
       console.log(`🔍 [STATUS_ICON] Message is outbound: ${isOutbound}`);
-      console.log(`🔍 [STATUS_ICON] Status field type: ${typeof message.status}, value: "${message.status}"`);
+      console.log(`🔍 [STATUS_ICON] Status field type: ${typeof displayStatus}, value: "${displayStatus}"`);
       
-      switch (message.status) {
+      switch (displayStatus) {
         case 'sending':
           console.log(`⏳ [STATUS_ICON] Showing sending status for message ${message._id}`);
           return (
-            <div className="flex items-center">
+            <div key={statusKey} className="flex items-center justify-center w-6 h-3">
               <ClockIcon className={`w-3 h-3 ${iconClass} animate-pulse`} />
             </div>
           );
         case 'sent':
           console.log(`📤 [STATUS_ICON] Showing sent status (single check) for message ${message._id}`);
           return (
-            <div className={cn('flex items-center', getAnimationClass())}>
+            <div key={statusKey} className={cn('flex items-center justify-center w-6 h-3', shouldAnimateStatus ? 'animate-status-check-in' : '')}>
               <CheckIcon className={`w-3 h-3 ${iconClass}`} />
             </div>
           );
         case 'delivered':
           console.log(`✅ [STATUS_ICON] Showing delivered status (double check) for message ${message._id}`);
           return (
-            <div className={cn('flex', getAnimationClass())}>
-              <CheckIcon className={`w-3 h-3 ${iconClass} -mr-1`} />
+            <div key={statusKey} className={cn('flex items-center justify-center w-6 h-3', shouldAnimateStatus ? 'animate-status-double-check-in' : '')}>
+              <CheckIcon className={`w-3 h-3 ${iconClass} -mr-0.5`} />
               <CheckIcon className={`w-3 h-3 ${iconClass}`} />
             </div>
           );
         case 'read':
           console.log(`👁️ [STATUS_ICON] Showing read status (blue double check) for message ${message._id}`);
           return (
-            <div className={cn('flex', getAnimationClass())}>
-              <CheckIcon className={`w-3 h-3 ${readIconClass} -mr-1`} />
+            <div key={statusKey} className={cn('flex items-center justify-center w-6 h-3', shouldAnimateStatus ? 'animate-status-double-check-in' : '')}>
+              <CheckIcon className={`w-3 h-3 ${readIconClass} -mr-0.5`} />
               <CheckIcon className={`w-3 h-3 ${readIconClass}`} />
             </div>
           );
         case 'failed':
           console.log(`❌ [STATUS_ICON] Showing failed status for message ${message._id}`);
-          return <ExclamationTriangleIcon className={`w-3 h-3 ${failedIconClass}`} />;
+          return (
+            <div key={statusKey} className="flex items-center justify-center w-6 h-3">
+              <ExclamationTriangleIcon className={`w-3 h-3 ${failedIconClass}`} />
+            </div>
+          );
         default:
-          console.log(`❓ [STATUS_ICON] Unknown status "${message.status}" for message ${message._id}`);
+          console.log(`❓ [STATUS_ICON] Unknown status "${displayStatus}" for message ${message._id}`);
           console.log(`❓ [STATUS_ICON] Available status values: sending, sent, delivered, read, failed`);
-          return null;
+          return (
+            <div key={statusKey} className="flex items-center justify-center w-6 h-3">
+              <ClockIcon className={`w-3 h-3 ${iconClass} animate-pulse`} />
+            </div>
+          );
       }
     };
 
     // Get the appropriate timestamp for display
     const getDisplayTimestamp = () => {
-      if (message.status === 'read' && message.read_at) {
+      if (displayStatus === 'read' && message.read_at) {
         return message.read_at;
       }
-      if (message.status === 'delivered' && message.delivered_at) {
+      if (displayStatus === 'delivered' && message.delivered_at) {
         return message.delivered_at;
       }
-      if (message.status === 'sent' && message.sent_at) {
+      if (displayStatus === 'sent' && message.sent_at) {
         return message.sent_at;
       }
       return message.timestamp;
@@ -291,7 +321,9 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
     // Determine animation class based on message type and state
     const getAnimationClass = () => {
       if (isOptimistic) return 'animate-message-push-in';
-      if (isNewMessage) {
+      if (isNewMessage && !hasAnimatedRef.current) {
+        // Mark as animated to prevent re-animation
+        hasAnimatedRef.current = true;
         return shouldAlignRight ? 'animate-outbound-message' : 'animate-inbound-message';
       }
       return '';
@@ -300,6 +332,8 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
     return (
       <div
         ref={ref}
+        // Use a stable key based on message content, not status
+        key={`message-${message._id}-${message.text_content?.slice(0, 50)}`}
         className={cn(
           'flex mb-4 group message-animation-wrapper',
           shouldAlignRight ? 'justify-end' : 'justify-start',
@@ -354,7 +388,7 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
                 : 'before:left-[-6px] before:top-2 before:border-r-[6px] before:border-r-white dark:before:border-r-slate-700 before:border-t-[6px] before:border-t-transparent before:border-b-[6px] before:border-b-transparent',
               // Animation states (only status updates animate inside)
               {
-                'status-updating': message.status === 'delivered' || message.status === 'read'
+                'status-updating': displayStatus === 'delivered' || displayStatus === 'read'
               }
             )}
           >
@@ -421,13 +455,13 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
               </div>
             )}
 
-            {/* Timestamp and status */}
+            {/* Timestamp and status - Fixed layout to prevent shifts */}
             <div className={cn(
               'flex items-center justify-end mt-1 space-x-1',
               shouldAlignRight ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
             )}>
               {/* Retry button for failed messages */}
-              {message.status === 'failed' && onRetry && shouldAlignRight && (
+              {displayStatus === 'failed' && onRetry && shouldAlignRight && (
                 <button
                   onClick={() => onRetry(message)}
                   className={cn(
@@ -440,11 +474,14 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
                 </button>
               )}
               {showTimestamp && (
-                <span className="text-xs font-medium">
+                <span className="text-xs font-medium min-w-0 flex-shrink-0">
                   {formatMessageTime(getDisplayTimestamp())}
                 </span>
               )}
-              <StatusIcon />
+              {/* Fixed width container for status icons to prevent layout shifts */}
+              <div className="w-6 h-3 flex items-center justify-end flex-shrink-0">
+                <StatusIcon />
+              </div>
             </div>
           </div>
         </div>

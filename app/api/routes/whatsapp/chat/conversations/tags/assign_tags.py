@@ -80,15 +80,15 @@ async def assign_tags_to_conversation(
         
         # Audit logging
         correlation_id = get_correlation_id()
-        await audit_service.log_event(
-            action="tags_assigned",
+        await audit_service.tags.log_conversation_tag_added(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
             conversation_id=conversation_id,
-            payload={
-                "assigned_count": len(assignments),
-                "tag_ids": assign_data.tag_ids
-            },
+            customer_phone=conversation.get("customer_phone"),
+            tag_id=tag_id,
+            tag_name=tag.get("name"),
+            auto_assigned=False,
+            department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
             correlation_id=correlation_id
         )
         

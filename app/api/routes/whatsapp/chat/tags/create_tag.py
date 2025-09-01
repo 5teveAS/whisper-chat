@@ -33,13 +33,13 @@ async def create_tag(
         # Create tag using service
         tag = await tag_service.create_tag(tag_data, current_user.id)
         
-        # Audit logging
-        correlation_id = get_correlation_id()
-        await audit_service.log_event(
-            action="tag_created",
+        # ===== AUDIT LOGGING =====
+        await audit_service.tags.log_tag_created(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
-            payload={"tag_name": tag_data.name, "tag_color": tag_data.color, "tag_category": tag_data.category},
+            tag_id=str(tag["_id"]),
+            tag_name=tag["name"],
+            tag_category=tag["category"],
             correlation_id=correlation_id
         )
         

@@ -411,9 +411,17 @@ async def process_message_status(
         return
     
     logger.info(f"✅ [STATUS] Found message {message['_id']} for WhatsApp ID: {whatsapp_message_id}")
+    logger.info(f"🔍 [STATUS] Message details before update:")
+    logger.info(f"   - Current status: {message.get('status')}")
+    logger.info(f"   - Sender role: {message.get('sender_role')}")
+    logger.info(f"   - Direction: {message.get('direction')}")
+    logger.info(f"   - WhatsApp message ID: {message.get('whatsapp_message_id')}")
+    logger.info(f"   - Sent at: {message.get('sent_at')}")
+    logger.info(f"   - Delivered at: {message.get('delivered_at')}")
+    logger.info(f"   - Read at: {message.get('read_at')}")
     
     # Update message status using service
-    await message_service.update_message_status(
+    update_result = await message_service.update_message_status(
         message_id=str(message["_id"]),
         status=status_obj.status,
         whatsapp_data={
@@ -426,12 +434,23 @@ async def process_message_status(
     )
     
     logger.info(f"✅ [STATUS] Updated message {whatsapp_message_id} status to {status_obj.status}")
+    logger.info(f"🔍 [STATUS] Update result: {update_result}")
     
     # Get updated message data for optimized notification
     updated_message = await message_service.get_message(str(message["_id"]))
     
     logger.info(f"🔍 [STATUS] Updated message data: {updated_message}")
     logger.info(f"🔍 [STATUS] Message status in updated data: {updated_message.get('status') if updated_message else 'None'}")
+    
+    if updated_message:
+        logger.info(f"🔍 [STATUS] Updated message details:")
+        logger.info(f"   - New status: {updated_message.get('status')}")
+        logger.info(f"   - Sender role: {updated_message.get('sender_role')}")
+        logger.info(f"   - Direction: {updated_message.get('direction')}")
+        logger.info(f"   - Sent at: {updated_message.get('sent_at')}")
+        logger.info(f"   - Delivered at: {updated_message.get('delivered_at')}")
+        logger.info(f"   - Read at: {updated_message.get('read_at')}")
+        logger.info(f"   - Updated at: {updated_message.get('updated_at')}")
     
     # Serialize the message data to handle ObjectId fields
     if updated_message:

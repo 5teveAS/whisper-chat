@@ -56,13 +56,13 @@ async def delete_tag(
                 detail="Tag not found"
             )
         
-        # Audit logging
-        correlation_id = get_correlation_id()
-        await audit_service.log_event(
-            action="tag_deleted",
+        # ===== AUDIT LOGGING =====
+        await audit_service.tags.log_tag_deleted(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
-            details=f"Deleted tag: {tag['name']} (ID: {tag_id})",
+            tag_id=tag_id,
+            tag_name=tag["name"],
+            tag_category=tag["category"],
             correlation_id=correlation_id
         )
         
