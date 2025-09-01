@@ -484,7 +484,8 @@ export function VirtualizedMessageList({
       type: 'message', 
       message, 
       id: message._id || `temp-${index}`,
-      isNewMessage: isNewMessage || isOptimistic
+      // Only mark as new message if it's NOT optimistic
+      isNewMessage: isNewMessage && !isOptimistic
     });
   });
 

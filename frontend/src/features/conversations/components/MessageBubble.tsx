@@ -300,6 +300,8 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
     return (
       <div
         ref={ref}
+        // Use a stable key based on message content, not status
+        key={`message-${message._id}-${message.text_content?.slice(0, 50)}`}
         className={cn(
           'flex mb-4 group message-animation-wrapper',
           shouldAlignRight ? 'justify-end' : 'justify-start',

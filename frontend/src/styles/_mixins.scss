@@ -48,7 +48,6 @@
   padding: $chat-bubble-padding;
   border-radius: $chat-bubble-radius;
   word-wrap: break-word;
-  animation: messageSlideIn 0.2s ease-out;
   
   @if $is-own {
     background: rgb(var(--primary));

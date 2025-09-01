@@ -353,14 +353,14 @@
   }
 }
 
-// Animation for message slide in
-@keyframes messageSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+// Animation for message slide in - REMOVED to prevent double animations
+// @keyframes messageSlideIn {
+//   from {
+//     opacity: 0;
+//     transform: translateY(0.5rem);
+//   }
+//   to {
+//     opacity: 1;
+//     transform: translateY(0);
+//   }
+// }

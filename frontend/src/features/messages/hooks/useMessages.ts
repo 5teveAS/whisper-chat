@@ -134,7 +134,10 @@ export function useSendMessage() {
       if (!conversationId) return;
 
       const realMessage = response.message;
+      console.log('✅ [OPTIMISTIC] Replacing optimistic message with real message:', context?.optimisticId, '->', realMessage._id);
 
+      // Instead of replacing the entire message, just update the status and other fields
+      // This prevents the entire bubble from re-rendering
       queryClient.setQueryData(
         messageQueryKeys.conversationMessages(conversationId, { limit: 50 }),
         (old: any) => {
@@ -143,14 +146,53 @@ export function useSendMessage() {
             if (idx !== 0) return page;
             return {
               ...page,
-              messages: page.messages.map((msg: any) =>
-                msg._id === context?.optimisticId ? realMessage : msg
-              ),
+              messages: page.messages.map((msg: any) => {
+                if (msg._id === context?.optimisticId) {
+                  // Update the optimistic message with real data but preserve the ID to prevent re-rendering
+                  return {
+                    ...msg,
+                    ...realMessage,
+                    // Keep the optimistic ID to prevent the bubble from re-rendering
+                    _id: msg._id,
+                    // Mark as updated to trigger status animation
+                    _statusUpdated: true,
+                  };
+                }
+                return msg;
+              }),
             };
           });
           return { ...old, pages: newPages };
         }
       );
+
+      // After a brief delay, clean up the optimistic properties
+      setTimeout(() => {
+        queryClient.setQueryData(
+          messageQueryKeys.conversationMessages(conversationId, { limit: 50 }),
+          (old: any) => {
+            if (!old) return old;
+            const newPages = old.pages.map((page: any, idx: number) => {
+              if (idx !== 0) return page;
+              return {
+                ...page,
+                messages: page.messages.map((msg: any) => {
+                  if (msg._statusUpdated) {
+                    // Remove the temporary properties and use the real message ID
+                    const { _statusUpdated, ...cleanMessage } = msg;
+                    return {
+                      ...cleanMessage,
+                      _id: realMessage._id, // Now use the real ID
+                    };
+                  }
+                  return msg;
+                }),
+              };
+            });
+            return { ...old, pages: newPages };
+          }
+        );
+      }, 300); // Longer delay to allow for smooth status transition
     },
     onError: (error, variables, context) => {
       const conversationId = variables.conversation_id;
