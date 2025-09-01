@@ -12,6 +12,7 @@ import { Conversation } from '../models/conversation';
 import { formatRelativeTime, truncateText } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
 import { User, getUserDisplayName, getUserFullName } from '@/features/users/hooks/useUsers';
+import { isSuperAdmin } from '@/lib/auth';
 import { 
   UserIcon,
   BuildingOfficeIcon,
@@ -23,7 +24,8 @@ import {
   EllipsisHorizontalIcon,
   TagIcon,
   Cog6ToothIcon,
-  FaceSmileIcon
+  FaceSmileIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button/index';
 import { TagList } from '@/features/tags';
@@ -32,8 +34,10 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { toast } from '@/components/feedback/Toast';
 import { ConversationsApi } from '../api/conversationsApi';
 import { useClaimConversation } from '../hooks/useConversations';
+import { useDeleteConversation } from '../hooks/useDeleteConversation';
 import { CompactAutoReplyToggle } from './CompactAutoReplyToggle';
 import { useQuery } from '@tanstack/react-query';
+import { DeleteConfirmationModal } from '@/components/ui/DeleteConfirmationModal';
 
 interface ConversationListItemProps {
   conversation: Conversation;
@@ -51,14 +55,24 @@ export function ConversationListItem({
   agentsLoading = false
 }: ConversationListItemProps) {
   const router = useRouter();
-  const { user } = useAuthStore();
+    const { user } = useAuthStore();
   const [showEditTags, setShowEditTags] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [windowWidth, setWindowWidth] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
   
-    // Use the claim conversation mutation hook
+  // Use the claim conversation mutation hook
   const claimConversationMutation = useClaimConversation();
+  
+  // Use the delete conversation mutation hook
+  const deleteConversationMutation = useDeleteConversation();
+  
+  // Check if user is super admin using the correct function
+  const userIsSuperAdmin = isSuperAdmin(user);
+  
+  // Debug: Log user super admin status
+  console.log('🔍 [CONVERSATION_ITEM] User is super admin:', userIsSuperAdmin, 'User data:', user);
   
   // Get current auto-reply status for real-time updates
   const { data: autoReplyStatus } = useQuery({
@@ -130,6 +144,20 @@ export function ConversationListItem({
     }
 
     claimConversationMutation.mutate(conversation._id);
+  };
+
+  const handleDeleteConversation = async () => {
+    if (!userIsSuperAdmin) {
+      toast.error('Only super admins can delete conversations');
+      return;
+    }
+
+    deleteConversationMutation.mutate(conversation._id, {
+      onSuccess: () => {
+        setShowDeleteModal(false);
+        setShowDropdown(false);
+      }
+    });
   };
 
   const getStatusVariant = (status: string) => {
@@ -543,17 +571,19 @@ export function ConversationListItem({
                   <TagIcon className="w-4 h-4" />
                   Edit Tags
                 </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Add more actions here
-                    setShowDropdown(false);
-                  }}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-accent flex items-center gap-2"
-                >
-                  <EllipsisHorizontalIcon className="w-4 h-4" />
-                  More Actions
-                </button>
+                {userIsSuperAdmin && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowDeleteModal(true);
+                      setShowDropdown(false);
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-red-50 dark:hover:bg-red-950/20 flex items-center gap-2 text-red-600 dark:text-red-400"
+                  >
+                    <TrashIcon className="w-4 h-4" />
+                    Delete Conversation
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -565,6 +595,17 @@ export function ConversationListItem({
         open={showEditTags}
         onOpenChange={setShowEditTags}
         conversationId={conversation._id}
+      />
+      
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteConversation}
+        title="Delete Conversation"
+        description="Are you sure you want to delete this conversation? This action cannot be undone and will permanently remove all messages and data associated with this conversation."
+        itemName={`Conversation with ${customerName}`}
+        isLoading={deleteConversationMutation.isPending}
       />
     </div>
   );

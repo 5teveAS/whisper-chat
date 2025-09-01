@@ -174,20 +174,16 @@ async def send_template_message(
 
         # Conversation already updated by service
 
-        # Log template sent
-        await audit_service.log_message_sent(
+        # Log the message sent event
+        await audit_service.messages.log_message_sent(
             actor_id=str(current_user.id),
-            actor_name=f"{current_user.name or current_user.email}",
+            actor_name=current_user.name or current_user.email,
             conversation_id=conversation_id,
             customer_phone=customer_phone,
-            department_id=(
-                str(conversation.get("department_id"))
-                if conversation and conversation.get("department_id")
-                else None
-            ),
+            department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
             message_type="template",
             message_id=str(message_dict["_id"]),
-            correlation_id=get_correlation_id(),
+            correlation_id=get_correlation_id()
         )
 
         # ===== WEBSOCKET NOTIFICATION =====

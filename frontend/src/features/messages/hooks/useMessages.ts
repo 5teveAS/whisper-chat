@@ -96,7 +96,11 @@ export function useSendMessage() {
         direction: 'outbound',
         sender_role: 'agent',
         sender_id: user?._id ?? 'me',
-        sender_name: user?.first_name ?? user?.email ?? 'Me',
+        sender_name: user?.first_name && user?.last_name 
+          ? `${user.first_name} ${user.last_name}`
+          : user?.first_name 
+          ? user.first_name
+          : user?.email ?? 'Me',
         text_content: variables.text_content,
         status: 'sending',
         timestamp: now.toISOString(),

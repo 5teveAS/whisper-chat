@@ -151,15 +151,15 @@ async def transfer_conversation(
         
         # ===== AUDIT LOGGING =====
         correlation_id = get_correlation_id()
-        await audit_service.log_agent_transfer(
+        await audit_service.conversations.log_agent_transfer(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
             conversation_id=conversation_id,
             customer_phone=conversation.get("customer_phone"),
-            from_department_id=str(current_department_id) if current_department_id else None,
-            to_department_id=str(update_data.get("department_id")) if update_data.get("department_id") else None,
-            from_agent_id=str(current_agent_id) if current_agent_id else None,
-            to_agent_id=str(update_data.get("assigned_agent_id")) if update_data.get("assigned_agent_id") else None,
+            from_department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
+            to_department_id=str(transfer_data.department_id) if transfer_data.department_id else None,
+            from_agent_id=str(conversation.get("assigned_agent_id")) if conversation.get("assigned_agent_id") else None,
+            to_agent_id=str(transfer_data.assigned_agent_id) if transfer_data.assigned_agent_id else None,
             reason=transfer_data.reason,
             correlation_id=correlation_id
         )

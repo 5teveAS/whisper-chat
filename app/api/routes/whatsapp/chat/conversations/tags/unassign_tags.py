@@ -57,17 +57,18 @@ async def unassign_tags_from_conversation(
         
         # Audit logging
         correlation_id = get_correlation_id()
-        await audit_service.log_event(
-            action="tags_unassigned",
-            actor_id=str(current_user.id),
-            actor_name=current_user.name or current_user.email,
-            conversation_id=conversation_id,
-            payload={
-                "unassigned_count": unassigned_count,
-                "tag_ids": unassign_data.tag_ids
-            },
-            correlation_id=correlation_id
-        )
+        for tag_id in unassign_data.tag_ids:
+            tag = await tag_service.get_tag_by_id(tag_id)
+            await audit_service.tags.log_conversation_tag_removed(
+                actor_id=str(current_user.id),
+                actor_name=current_user.name or current_user.email,
+                conversation_id=conversation_id,
+                customer_phone=conversation.get("customer_phone"),
+                tag_id=tag_id,
+                tag_name=tag.get("name"),
+                department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
+                correlation_id=correlation_id
+            )
         
         logger.info(f"✅ [UNASSIGN_TAGS] Successfully unassigned {unassigned_count} tags")
         

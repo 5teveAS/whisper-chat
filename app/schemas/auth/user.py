@@ -85,6 +85,7 @@ class UserResponse(BaseModel):
     phone: Optional[str] = None
     department_id: Optional[PyObjectId] = None
     role_ids: List[PyObjectId] = []
+    is_super_admin: bool = False
     is_active: bool
     status: str
     last_login: Optional[datetime] = None

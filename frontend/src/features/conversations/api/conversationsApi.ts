@@ -116,17 +116,6 @@ export class ConversationsApi {
   }
 
   /**
-   * Delete a conversation
-   */
-  static async deleteConversation(conversationId: string): Promise<void> {
-    try {
-      await httpClient.delete(`/conversations/${conversationId}`);
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  /**
    * Close a conversation
    */
   static async closeConversation(conversationId: string, reason?: string): Promise<Conversation> {
@@ -243,6 +232,26 @@ export class ConversationsApi {
         ai_autoreply_enabled: boolean;
         updated_at: string;
       }>(`/conversations/${conversationId}/ai-autoreply/status`);
+      return response;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a conversation (super admin only)
+   */
+  static async deleteConversation(conversationId: string): Promise<{
+    conversation_id: string;
+    deleted: boolean;
+    message: string;
+  }> {
+    try {
+      const response = await httpClient.delete<{
+        conversation_id: string;
+        deleted: boolean;
+        message: string;
+      }>(`/conversations/${conversationId}`);
       return response;
     } catch (error) {
       throw error;

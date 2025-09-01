@@ -171,7 +171,8 @@ async def send_message(
 
         # ===== AUDIT LOGGING =====
         correlation_id = get_correlation_id()
-        await audit_service.log_message_sent(
+        # Log the message sent event
+        await audit_service.messages.log_message_sent(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
             conversation_id=conversation_id,

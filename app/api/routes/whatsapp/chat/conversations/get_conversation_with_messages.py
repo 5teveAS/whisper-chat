@@ -103,12 +103,13 @@ async def get_conversation_with_messages(
             )
         
         # ===== AUDIT LOGGING =====
-        await audit_service.log_conversation_accessed(
+        await audit_service.conversations.log_conversation_accessed(
             actor_id=str(current_user.id),
             actor_name=current_user.name or current_user.email,
             conversation_id=conversation_id,
             customer_phone=result["conversation"].get("customer_phone"),
             messages_loaded=len(result["messages"]),
+            access_method="view_with_messages",
             correlation_id=correlation_id
         )
         

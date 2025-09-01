@@ -51,58 +51,32 @@ async def update_conversation(
         # Get conversation for audit logging
         conversation = await db.conversations.find_one({"_id": conversation_obj_id})
 
-        # Log appropriate audit events based on what was updated
-        if "priority" in update_data:
-            await audit_service.log_priority_changed(
+        # Log priority change if it changed
+        if priority_changed:
+            await audit_service.conversations.log_priority_changed(
                 actor_id=str(current_user.id),
-                actor_name=f"{current_user.name or current_user.email}",
+                actor_name=current_user.name or current_user.email,
                 conversation_id=conversation_id,
                 customer_phone=conversation.get("customer_phone"),
-                department_id=(
-                    str(conversation.get("department_id"))
-                    if conversation.get("department_id")
-                    else None
-                ),
+                department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
                 from_priority=conversation.get("priority"),
-                to_priority=update_data.get("priority"),
-                correlation_id=get_correlation_id(),
+                to_priority=update_data.priority,
+                correlation_id=correlation_id
             )
 
-        if "department_id" in update_data:
-            await audit_service.log_agent_transfer(
+        # Log agent transfer if it changed
+        if agent_transferred:
+            await audit_service.conversations.log_agent_transfer(
                 actor_id=str(current_user.id),
-                actor_name=f"{current_user.name or current_user.email}",
+                actor_name=current_user.name or current_user.email,
                 conversation_id=conversation_id,
                 customer_phone=conversation.get("customer_phone"),
-                from_department_id=(
-                    str(conversation.get("department_id"))
-                    if conversation.get("department_id")
-                    else None
-                ),
-                to_department_id=(
-                    str(update_data.get("department_id"))
-                    if update_data.get("department_id")
-                    else None
-                ),
-                reason="Department update via API",
-                correlation_id=get_correlation_id(),
-            )
-
-        # For other general updates, use the general audit log
-        if any(key not in ["priority", "department_id"] for key in update_data.keys()):
-            await audit_service.log_event(
-                action="conversation_updated",
-                actor_id=str(current_user.id),
-                actor_name=f"{current_user.name or current_user.email}",
-                conversation_id=conversation_id,
-                customer_phone=conversation.get("customer_phone"),
-                department_id=(
-                    str(conversation.get("department_id"))
-                    if conversation.get("department_id")
-                    else None
-                ),
-                payload={"updated_fields": list(update_data.keys())},
-                correlation_id=get_correlation_id(),
+                from_department_id=str(conversation.get("department_id")) if conversation.get("department_id") else None,
+                to_department_id=str(update_data.department_id) if update_data.department_id else None,
+                from_agent_id=str(conversation.get("assigned_agent_id")) if conversation.get("assigned_agent_id") else None,
+                to_agent_id=str(update_data.assigned_agent_id) if update_data.assigned_agent_id else None,
+                reason="Manual update",
+                correlation_id=correlation_id
             )
 
     # Return updated conversation

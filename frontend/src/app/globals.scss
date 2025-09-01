@@ -4,6 +4,7 @@
 @use '../styles/mixins' as *;
 @use '../styles/animations' as *;
 @use '../styles/typography' as *;
+@use '../styles/modal' as *;
 
 // Import Tailwind directives
 @tailwind base;
