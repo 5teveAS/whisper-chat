@@ -250,6 +250,19 @@ class MessageService(BaseService):
         try:
             db = await self._get_db()
             
+            # Get current message data for debugging
+            current_message = await db.messages.find_one({"_id": ObjectId(message_id)})
+            if current_message:
+                logger.info(f"🔍 [MESSAGE_SERVICE] Current message before update:")
+                logger.info(f"   - Message ID: {message_id}")
+                logger.info(f"   - Current status: {current_message.get('status')}")
+                logger.info(f"   - Sender role: {current_message.get('sender_role')}")
+                logger.info(f"   - Direction: {current_message.get('direction')}")
+                logger.info(f"   - WhatsApp message ID: {current_message.get('whatsapp_message_id')}")
+                logger.info(f"   - Sent at: {current_message.get('sent_at')}")
+                logger.info(f"   - Delivered at: {current_message.get('delivered_at')}")
+                logger.info(f"   - Read at: {current_message.get('read_at')}")
+            
             update_data = {
                 "status": status,
                 "updated_at": datetime.now(timezone.utc)
@@ -274,10 +287,26 @@ class MessageService(BaseService):
                 for key, value in whatsapp_data.items():
                     update_data[f"whatsapp_data.{key}"] = value
             
+            logger.info(f"🔍 [MESSAGE_SERVICE] Update data: {update_data}")
+            
             result = await db.messages.update_one(
                 {"_id": ObjectId(message_id)},
                 {"$set": update_data}
             )
+            
+            logger.info(f"🔍 [MESSAGE_SERVICE] Update result: modified_count={result.modified_count}, matched_count={result.matched_count}")
+            
+            # Get updated message data for verification
+            updated_message = await db.messages.find_one({"_id": ObjectId(message_id)})
+            if updated_message:
+                logger.info(f"🔍 [MESSAGE_SERVICE] Message after update:")
+                logger.info(f"   - New status: {updated_message.get('status')}")
+                logger.info(f"   - Sender role: {updated_message.get('sender_role')}")
+                logger.info(f"   - Direction: {updated_message.get('direction')}")
+                logger.info(f"   - Sent at: {updated_message.get('sent_at')}")
+                logger.info(f"   - Delivered at: {updated_message.get('delivered_at')}")
+                logger.info(f"   - Read at: {updated_message.get('read_at')}")
+                logger.info(f"   - Updated at: {updated_message.get('updated_at')}")
             
             return result.modified_count > 0
             
