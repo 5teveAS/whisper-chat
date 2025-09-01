@@ -190,6 +190,14 @@
 }
 
 // Status animations - smooth transitions
+.animate-status-check-in {
+  animation: statusCheckIn 0.2s ease-out;
+}
+
+.animate-status-double-check-in {
+  animation: doubleCheckIn 0.3s ease-out;
+}
+
 .animate-status-check {
   animation: statusCheckIn 0.2s ease-out;
 }

@@ -4,7 +4,7 @@
  */
 
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Message, SenderType, MessageStatus, MessageType } from '@/features/messages/models/message';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -100,6 +100,9 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
     // Track status changes for animation
     const [previousStatus, setPreviousStatus] = useState(message.status);
     const [shouldAnimateStatus, setShouldAnimateStatus] = useState(false);
+    
+    // Track if this message has already been animated to prevent re-animation
+    const hasAnimatedRef = useRef(false);
     
     // Check if status changed and trigger animation
     useEffect(() => {
@@ -291,7 +294,9 @@ const MessageBubble = React.forwardRef<HTMLDivElement, MessageBubbleProps>(
     // Determine animation class based on message type and state
     const getAnimationClass = () => {
       if (isOptimistic) return 'animate-message-push-in';
-      if (isNewMessage) {
+      if (isNewMessage && !hasAnimatedRef.current) {
+        // Mark as animated to prevent re-animation
+        hasAnimatedRef.current = true;
         return shouldAlignRight ? 'animate-outbound-message' : 'animate-inbound-message';
       }
       return '';
