@@ -336,6 +336,8 @@ class AgentService:
                     message_status = "sent"
                     
                 logger.info(f"📱 [WHATSAPP] Successfully sent WhatsApp message for conversation {conversation_id}")
+                logger.info(f"📱 [WHATSAPP] WhatsApp message ID: {whatsapp_message_id}")
+                logger.info(f"📱 [WHATSAPP] Message status: {message_status}")
                 
             except Exception as whatsapp_error:
                 logger.warning(f"⚠️ [WHATSAPP] Failed to send WhatsApp message: {str(whatsapp_error)}")
@@ -359,8 +361,11 @@ class AgentService:
             
             logger.info(
                 f"💾 [DB] Stored enhanced AI response message {message_id} for conversation {conversation_id} "
-                f"(confidence: {confidence:.2f}, whatsapp_status: {message_status})"
+                f"(confidence: {confidence:.2f}, whatsapp_status: {message_status}, whatsapp_message_id: {whatsapp_message_id})"
             )
+            
+            # Log the complete message data for debugging
+            logger.info(f"🔍 [AI] Complete AI message data: {message}")
             
             return str(message_id)
             
