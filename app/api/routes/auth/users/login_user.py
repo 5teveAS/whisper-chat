@@ -27,7 +27,7 @@ async def login_user(user_credentials: UserLogin, response: Response):
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=ErrorCode.INVALID_CREDENTIALS
+                detail=ErrorCode.AUTH_INVALID_CREDENTIALS
             )
         
         # Update last login
